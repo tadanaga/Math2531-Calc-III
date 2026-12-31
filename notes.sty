@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{notes}[2026/10/28 Math 2531 lecture notes]
+\ProvidesPackage{notes}[2026/12/30 Math 2531 lecture notes]
 
 % Optional handwriting margin: \usepackage[widemargin]{notes}.
 % Or, after loading notes, use \notesmargin[2.2in] in the preamble.
@@ -23,12 +23,11 @@
 \RequirePackage{amsmath,amsthm,amssymb,mathtools,bm,cancel}
 \RequirePackage{graphicx,float,multicol,multirow,tabularx,array,booktabs,subcaption,wrapfig}
 \RequirePackage{xcolor,fancyhdr,lastpage,needspace}
-% The tagged-PDF path uses native headings and lists; the legacy path
-% retains the original formatting packages for existing pdfLaTeX users.
+% Use native lists for tagged PDFs and enumitem for print copies.
 \IfDocumentMetadataTF{%
   \RequirePackage{unicode-math}
 }{%
-  \RequirePackage{enumitem,titlesec}
+  \RequirePackage{enumitem}
 }
 \RequirePackage{tikz,pgfplots,tikz-3dplot}
 \RequirePackage[most]{tcolorbox}
@@ -90,23 +89,12 @@
 \renewcommand{\arraystretch}{1.18}
 \raggedbottom
 
-% Native section commands avoid titlesec's tagged-PDF incompatibility.
-% Colors, scale, and whitespace approximate the original heading design.
-\IfDocumentMetadataTF{%
-  \makeatletter
-  \renewcommand\section{\@startsection{section}{1}{\z@}%
-    {-13pt}{7pt}{\normalfont\large\bfseries\color{notesink}}}
-  \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
-    {-9pt}{3pt}{\normalfont\normalsize\bfseries\color{notesblue}}}
-  \makeatother
-}{%
-  \titleformat{\section}{\large\bfseries\color{notesink}}
-    {\textcolor{notesteal}{\thesection}}{0.65em}{}[\vspace{2pt}\color{notesrule}\titlerule]
-  \titleformat{\subsection}{\normalsize\bfseries\color{notesblue}}
-    {\thesubsection}{0.6em}{}
-  \titlespacing*{\section}{0pt}{13pt}{7pt}
-  \titlespacing*{\subsection}{0pt}{9pt}{3pt}
-}
+% Match Math 316 in both print and tagged editions. Native headings keep
+% the numbering, PDF bookmarks and document structure together.
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-13pt}{7pt}{\normalfont\LARGE\bfseries\color{notesink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-9pt}{3pt}{\normalfont\normalsize\bfseries\color{notesblue}}}
 
 \fancypagestyle{pages}{%
   \fancyhf{}
