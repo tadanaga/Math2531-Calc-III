@@ -1,150 +1,441 @@
-% Accessible PDF: requires LuaLaTeX and a recent LaTeX distribution.
-% The metadata declaration must come before \documentclass.
-\DocumentMetadata{
-  tagging=on,
-  tagging-setup={math/setup=mathml-SE},
-  pdfstandard=ua-2,
-  lang=en-US
-}
+% LuaLaTeX (TeX Live 2025 or newer) produces the tagged edition.
+% pdfLaTeX uses the untagged layout in notes.sty for print previews.
+\ifdefined\luatexversion
+  \DocumentMetadata{
+    tagging=on,
+    tagging-setup={math/setup=mathml-SE},
+    pdfstandard=ua-2,
+    lang=en-US
+  }
+\fi
 \documentclass[11pt]{article}
- % Compile with LuaLaTeX (TeX Live 2025 or newer).
 \makeatletter
 \def\input@path{{../}}
 \makeatother
-% \usepackage[widemargin]{notes}
+% Use \usepackage[widemargin]{notes} instead for a 2-inch left margin.
 \usepackage{notes}
-\setboolean{showanswer}{true}
-% Set false for a student handout with solution work space.
+\setboolean{showanswer}{true} % false leaves space for students' work.
 
-
+% The sketches are described in the adjacent text. Keep each one together
+% as a single figure in the tagged edition, including its labels.
+\ExplSyntaxOn
+\NewDocumentCommand{\spacesketch}{m +m}{
+  \leavevmode
+  \IfDocumentMetadataTF{
+    \tag_mc_end_push:
+    \tagstructbegin{tag=Figure,alt={#1}}\tagmcbegin{}
+    \SuspendTagging{spacesketch}
+  }{}
+  #2
+  \IfDocumentMetadataTF{
+    \ResumeTagging{spacesketch}\tagmcend\tagstructend
+    \tag_mc_begin_pop:n{}
+  }{}
+}
+\ExplSyntaxOff
+\tikzset{spaceaxis/.style={->,>=Latex,notesink,thin},
+  edge/.style={notesblue,thick},guide/.style={notesmuted,densely dashed},
+  focus/.style={notesteal,very thick}}
 
 \begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\parskip}{4pt plus 1pt}
 \lesson[Stewart, Calculus, 9th edition\enspace\textbullet\enspace Section 12.1]
-  {1.1}{Cartesian Coordinates}
+  {1.1}{\texorpdfstring{\ifdim\linewidth<450pt\fontsize{19}{23}\selectfont\else
+    \fontsize{23}{27}\selectfont\fi}{}Cartesian Coordinates and Sets in Space}
+\renewcommand{\lessontitle}{Cartesian Coordinates}
+
+Before we do calculus in three dimensions, we need to describe objects in
+space. Think of an object as a \textbf{set of points}. Which points belong to it?
 
 \begin{learninggoals}
 \begin{enumerate}
-\item Locate points and determine their projections onto coordinate planes and axes.
-\item Calculate distances between points and from points to coordinate planes and axes.
-\item Construct and interpret equations of spheres.
-\item Determine intersections of surfaces with coordinate planes.
-\item Translate between geometric descriptions and algebraic representations of regions in space.
+  \setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+  \item Plot points and project them onto coordinate planes and axes.
+  \item Translate between sketches, words, equations and inequalities.
+  \item Find distances to points, coordinate planes and coordinate axes.
+  \item Write the equation of a sphere and recover its center and radius.
+  \item Find where a surface meets a coordinate plane.
 \end{enumerate}
 \end{learninggoals}
 
-\section{From the plane to space}
-A point in the plane needs two coordinates. A point in space needs a third
-coordinate to describe its height.
+% 0--10 min. Use a corner of the classroom as the origin.
+\section{Three-dimensional space}
+How many numbers would you need to locate a light hanging in this room?
+Two locate the spot on the floor directly below it. A third gives its height.
 
-\begin{definition}[Coordinates in space]
-An ordered triple $P=(x,y,z)$ locates a point in $\mathbb{R}^3$ relative to
-three mutually perpendicular axes. The origin is $O=(0,0,0)$.
+We use an ordered pair $(x,y)$ in $\mathbb R^2$ and an \textbf{ordered triple}
+$(x,y,z)$ in $\mathbb R^3$. Three perpendicular axes meet at the origin $O=(0,0,0)$.
+For the \textbf{right-hand rule}, curl your fingers from positive $x$ toward
+positive $y$. Your thumb points toward positive $z$.
+
+Take the floor as the $xy$-plane. Extend it and two adjoining walls indefinitely. These
+three \textbf{coordinate planes} divide space into eight \textbf{octants}.
+\[
+  xy\text{-plane}\ (z=0)\qquad
+  xz\text{-plane}\ (y=0)\qquad
+  yz\text{-plane}\ (x=0).
+\]
+
+\begin{definition}[Orthogonal projection]
+Projecting $P$ onto a coordinate plane or axis gives the closest point on it.
+Keep the named coordinates and set the others to zero. On the $xy$-plane,
+$(a,b,c)$ projects to $(a,b,0)$. On the $z$-axis it projects to $(0,0,c)$.
 \end{definition}
 
-% \cols pairs explanations with diagrams without a floating figure.
-\cols{%
-  \subsection*{Reading a point}
-  For $P=(2,3,2)$, the coordinates tell us its position along each axis.
-  The dashed segments trace one route from the origin to $P$.
-
-  Dropping the height gives its projection onto the $xy$-plane:
-  \[
-    (2,3,2)\longmapsto (2,3,0).
-  \]
-  The axes follow the \textbf{right-hand convention}: curl from positive
-  $x$ toward positive $y$; your thumb points toward positive $z$.
-}{%
+\renewcommand{\solutionheight}{50mm}
+\begin{example}{Plot $P=(-4,3,-5)$ and find its projections onto the three
+coordinate planes.}
+Start at $O$. Move $-4$ along $x$, then $3$ along $y$ to $A$. Drop $5$ units to $P$.
+\par\smallskip
+\noindent\begin{minipage}[c]{.45\linewidth}
   \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[x={(-0.65cm,-0.38cm)},y={(0.85cm,-0.12cm)},z={(0cm,0.85cm)},
-      >=Latex,font=\small,line join=round]
-    \fill[notesblue!6] (0,0,0)--(3.5,0,0)--(3.5,4.3,0)--(0,4.3,0)--cycle;
-    \draw[notesrule] (3.5,0,0)--(3.5,4.3,0)--(0,4.3,0);
-    \draw[->,notesink] (0,0,0)--(4.1,0,0) node[below left]{$x$};
-    \draw[->,notesink] (0,0,0)--(0,4.8,0) node[right]{$y$};
-    \draw[->,notesink] (0,0,0)--(0,0,3.5) node[above]{$z$};
-    \draw[dashed,notesmuted] (0,0,0)--(2,0,0)--(2,3,0);
-    \draw[dashed,notesteal,thick] (2,3,0)--(2,3,2);
-    \fill[notesblue] (2,3,0) circle (1.8pt) node[below right]{$(2,3,0)$};
-    \fill[notesteal] (2,3,2) circle (2.5pt) node[above right]{$P=(2,3,2)$};
-    \node[above left] at (0,0,0) {$O$};
-    \node[notesmuted] at (3.1,1.1,0) {$xy$-plane};
-  \end{tikzpicture}%
+  \spacesketch{A rectangular box joins the origin to P. The three edges
+  meeting P lead to its projections A, B and C on the coordinate planes.}{%
+  \begin{tikzpicture}[scale=.70,font=\small]
+    \coordinate (O) at (0,0);
+    \coordinate (X) at (1.92,1.52);
+    \coordinate (Y) at (2.76,-.51);
+    \coordinate (Z) at (0,-2.9);
+    \coordinate (A) at (4.68,1.01);
+    \coordinate (B) at (1.92,-1.38);
+    \coordinate (C) at (2.76,-3.41);
+    \coordinate (P) at (4.68,-1.89);
+    \fill[notesblue!7] (O)--(X)--(A)--(Y)--cycle;
+    \draw[guide] (X)--(A)--(Y)--(C)--(Z)--(B)--(X);
+    \draw[spaceaxis] (2.4,1.9)--(-.92,-.73) node[left]{$x$};
+    \draw[spaceaxis] (-.6,.11)--(3.54,-.655) node[below]{$y$};
+    \draw[spaceaxis] (0,-3.35)--(0,1.56) node[above]{$z$};
+    \draw[focus] (A)--(P)--(C) (B)--(P);
+    \node[above left] at (O) {$O$};
+    \foreach \p/\pos in {A/above,B/below left,C/below,P/right}
+      \fill[notesteal] (\p) circle (2.3pt) node[\pos]{$\p$};
+  \end{tikzpicture}}%
+\end{minipage}\hfill
+\begin{minipage}[c]{.53\linewidth}
+Follow the edges from $P$ to its projections.
+\begin{align*}
+  xy\text{-plane}\quad &A=(-4,3,0),\\
+  xz\text{-plane}\quad &B=(-4,0,-5),\\
+  yz\text{-plane}\quad &C=(0,3,-5).
+\end{align*}
+\end{minipage}
+\end{example}
+
+\newpage
+% 10--25 min. Ask which coordinates are free before drawing each object.
+\section{Sets in three-dimensional space}
+\subsection{Set notation}
+We can describe all of space by writing
+\[
+  \mathbb R^3=\{(x,y,z)\mid x,y,z\in\mathbb R\}.
+\]
+Read the bar as \emph{such that}. To select the points three units above the $xy$-plane, write
+\[
+ S=\{(x,y,z)\in\mathbb R^3\mid z=3\}
+  =\{(x,y,3)\mid x,y\in\mathbb R\}.
+\]
+Once we agree to work in $\mathbb R^3$, we simply write $z=3$. Both
+$x$ and $y$ are free, so these points form a plane.
+
+\subsection{Equations and inequalities}
+An equation can describe a \textbf{surface}, such as a plane. An inequality
+can describe a \textbf{solid}, such as the half-space $z\geq 3$.
+If a coordinate is missing, what values can it take?
+
+\renewcommand{\solutionheight}{84mm}
+\begin{example}{Sketch $y=5$, $x=y$ and $x^2+y^2=4$ in both
+$\mathbb R^2$ and $\mathbb R^3$.}
+In the plane we get two lines and a circle. In space, each point on
+these graphs can have \emph{any} height. Stack identical copies of the
+graph at every height.
+\par\smallskip
+{\centering
+\spacesketch{In the top row the graphs are a horizontal line, a diagonal
+line and a circle. Below them the same equations give two vertical planes
+and a cylindrical surface, all extending indefinitely in both z directions.}{%
+\begin{tikzpicture}[font=\small,>=Latex,scale=.98]
+  \foreach \i/\eq in {0/{y=5},1/{x=y},2/{x^2+y^2=4}}{
+    \begin{scope}[shift={({4.22*\i},0)}]
+      \node[notesink] at (0,1.92) {$\eq$};
+      \draw[spaceaxis] (-1.32,0)--(1.32,0) node[right]{$x$};
+      \draw[spaceaxis] (0,-.86)--(0,1.02) node[above left=-2pt]{$y$};
+      \ifcase\i
+        \draw[focus] (-1.17,.55)--(1.17,.55);
+      \or
+        \draw[focus] (-.84,-.84)--(.86,.86);
+      \else
+        \draw[focus] (0,0) circle (.73);
+      \fi
+      \begin{scope}[yshift=-2.99cm]
+        \draw[spaceaxis] (.87,.47)--(-1.07,-.58) node[left]{$x$};
+        \draw[spaceaxis] (-1.27,.23)--(1.64,-.30) node[right]{$y$};
+        \draw[spaceaxis] (0,-1.03)--(0,1.34) node[above right=-2pt]{$z$};
+        \ifcase\i
+          \draw[edge,fill=notesblue,fill opacity=.13]
+            (.12,-1.19)--(1.40,-.496)--(1.40,.984)--(.12,.29)--cycle;
+          \draw[focus] (.12,-.45)--(1.40,.244);
+        \or
+          \draw[edge,fill=notesblue,fill opacity=.13]
+            (-.54,.00)--(.54,-1.36)--(.54,0)--(-.54,1.36)--cycle;
+          \draw[focus] (-.54,.68)--(.54,-.68);
+        \else
+          \fill[notesblue!12,opacity=.75] (-.86,-.76) arc (180:360:.86 and .31)
+            --(.86,.76) arc (0:180:.86 and .31)--cycle;
+          \draw[edge] (-.86,-.76)--(-.86,.76) (.86,-.76)--(.86,.76)
+            (0,.76) ellipse (.86 and .31) (-.86,-.76) arc (180:360:.86 and .31);
+          \draw[guide] (-.86,-.76) arc (180:0:.86 and .31);
+          \draw[focus] (0,0) ellipse (.86 and .31);
+        \fi
+      \end{scope}
+    \end{scope}
   }
-}
+  \node[notesmuted] at (-2.04,0) {$\mathbb R^2$};
+  \node[notesmuted] at (-2.04,-2.99) {$\mathbb R^3$};
+\end{tikzpicture}}%
+\par}
+The two lines sweep out vertical planes. The circle sweeps out a
+cylindrical surface of radius $2$ about the $z$-axis.
+\end{example}
 
-\subsection*{Coordinate planes}
-Setting one coordinate equal to zero leaves a plane:
-\begin{center}
-\begin{tabularx}{0.88\linewidth}{@{}XXX@{}}
-\toprule
-\textbf{$xy$-plane} & \textbf{$xz$-plane} & \textbf{$yz$-plane}\\
-$z=0$ & $y=0$ & $x=0$\\
-\bottomrule
-\end{tabularx}
-\end{center}
+\subsection*{From a description to an equation}
+Imagine a vertical plane through the line $x+y=2$ in the $xy$-plane.
+If you move straight up from $(2,0,0)$, do you ever leave the plane?
+What equation describes the entire plane?
+\answer{No. The height is unrestricted, so $x+y=2$ describes the plane
+in $\mathbb R^3$. Its horizontal slices are all copies of the same line.}
 
-\begin{checkpoint}[Pause and sketch]
-For $Q=(-2,3,-1)$, find its projection onto the $xz$-plane.
-Which coordinate changes?
-\answer{The projection is $(-2,0,-1)$; only the $y$-coordinate changes.}
-\end{checkpoint}
+\newpage
+\subsection{Intersections}
+The \textbf{intersection} of two sets consists of the points that belong to both.
 
-\begin{commonmistake}
-In $\mathbb{R}^3$, $x=2$ describes an entire \textbf{plane} parallel to the
-$yz$-plane. Both $y$ and $z$ are free to vary.
-\end{commonmistake}
+\renewcommand{\solutionheight}{52mm}
+\begin{example}{Describe and sketch each set in $\mathbb R^3$.
+\[
+ \text{(a) }x^2+y^2=4,\ z=3 \qquad
+ \text{(b) }x^2+y^2\leq4 \qquad
+ \text{(c) }x^2+y^2\leq4,\ 1\leq z\leq3.
+\]}
+At a fixed height, equality gives the rim of a disk and the inequality
+includes its interior. Now check which heights are allowed.
+\par\smallskip
+{\centering
+\spacesketch{A single circle of radius two at height three, a solid
+cylinder extending up and down forever, and the solid cylinder between
+heights one and three with both end disks included.}{%
+\begin{tikzpicture}[font=\small,>=Latex,scale=1]
+  \foreach \i in {0,1,2}{
+    \begin{scope}[shift={({4.45*\i},0)}]
+      \draw[spaceaxis] (0,-.12)--(0,2.16) node[above]{$z$};
+      \ifcase\i
+        \draw[guide] (-1,1.36)--(-1,0) (1,1.36)--(1,0) (0,0) ellipse (1 and .28);
+        \draw[focus] (0,1.36) ellipse (1 and .28);
+        \node[right] at (1,1.36) {$3$};
+        \node at (0,-.64) {(a) Circle};
+      \or
+        \fill[notesteal!14] (-1,-.21) rectangle (1,1.6);
+        \draw[edge,<->] (-1,-.38)--(-1,1.81);
+        \draw[edge,<->] (1,-.38)--(1,1.81);
+        \foreach \h in {.02,.69,1.36}
+          \draw[notesteal,fill=notesteal!24] (0,\h) ellipse (1 and .27);
+        \node at (0,-.64) {(b) All heights};
+      \else
+        \fill[notesteal!14] (-1,.45) arc (180:360:1 and .28)--(1,1.36)
+          arc (0:180:1 and .28)--cycle;
+        \draw[edge] (-1,1.36)--(-1,.45) arc (180:360:1 and .28)--(1,1.36);
+        \draw[guide] (-1,.45) arc (180:0:1 and .28);
+        \draw[notesteal,thick,fill=notesteal!25] (0,1.36) ellipse (1 and .28);
+        \node[right] at (1,1.36) {$3$};
+        \node[right] at (1,.45) {$1$};
+        \node at (0,-.64) {(c) Height $2$};
+      \fi
+    \end{scope}
+  }
+\end{tikzpicture}}%
+\par}
+In (a) we have a circle centered at $(0,0,3)$. In (b) we have a solid
+cylinder extending forever in both directions. In (c) we keep the part
+from $z=1$ to $z=3$, including both end disks. All three have radius $2$.
+\end{example}
 
+% 25--35 min. Reuse the projection construction from Example 1.
+\section{Distance}
+Which points are exactly five units from the origin? To turn this condition
+into an equation, we need a way to measure distance in space.
 
-\section{Distance and spheres}
-The Pythagorean theorem extends naturally from two coordinates to three.
+\subsection*{Two right triangles}
+Let $P=(x_1,y_1,z_1)$ and $Q=(x_2,y_2,z_2)$. Put $R=(x_2,y_2,z_1)$
+directly above or below $Q$ at the height of $P$.
 
-\begin{keyidea}[Distance in space]
-For $P=(x_1,y_1,z_1)$ and $Q=(x_2,y_2,z_2)$,
+\noindent\begin{minipage}[c]{.39\linewidth}
+\centering
+\spacesketch{The base triangle has perpendicular legs of lengths absolute
+delta x and absolute delta y and diagonal PR. The second right triangle
+has legs PR and RQ, with PQ as its hypotenuse.}{%
+\begin{tikzpicture}[scale=.79,font=\small,line join=round]
+  \coordinate (P) at (0,0);
+  \coordinate (T) at (1.44,-1.18);
+  \coordinate (R) at (5,-.58);
+  \coordinate (Q) at (5,2.2);
+  \fill[notesblue!9] (P)--(T)--(R)--cycle;
+  \fill[notesteal!10] (P)--(R)--(Q)--cycle;
+  \draw[edge] (P)--node[below left]{$|\Delta x|$}(T)
+    --node[below]{$|\Delta y|$}(R);
+  \draw[edge] (P)--node[above]{$s$}(R)--node[right]{$|\Delta z|$}(Q);
+  \draw[focus] (P)--node[above left]{$d$}(Q);
+  \draw[notesmuted] (1.24,-1.016)--(1.53,-.967)--(1.73,-1.131);
+  \draw[notesmuted] (4.7,-.545)--(4.7,-.245)--(5,-.28);
+  \foreach \p/\pos in {P/left,Q/above,R/below}
+    \fill[notesink] (\p) circle (1.8pt) node[\pos]{$\p$};
+\end{tikzpicture}}%
+\end{minipage}\hfill
+\begin{minipage}[c]{.59\linewidth}
+Write $\Delta x=x_2-x_1$, and similarly for $\Delta y$ and $\Delta z$.
+Let $s=d(P,R)$ and $d=d(P,Q)$. Apply the Pythagorean theorem first to
+the horizontal triangle, then to the triangle with vertices $P,R,Q$.
+\begin{align*}
+  s^2&=(\Delta x)^2+(\Delta y)^2,\\
+  d^2&=s^2+(\Delta z)^2.
+\end{align*}
+\end{minipage}
+
+Substitution gives the \textbf{distance formula}
 \[
   d(P,Q)=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}.
 \]
-\end{keyidea}
 
-% Original example syntax is preserved; the solution is its environment body.
-\begin{example}{Find the distance between $P=(1,-2,3)$ and $Q=(4,2,3)$.}
+If $P=(x,y,z)$ and $Q=O$, which expression gives the distance to the origin?
+\answer{The horizontal distance to the $z$-axis is $\sqrt{x^2+y^2}$. Include
+the vertical change as well to get $d(P,O)=\sqrt{x^2+y^2+z^2}$.}
+
+\newpage
+\renewcommand{\solutionheight}{29mm}
+\begin{example}{Find the distances from $(2,-3,4)$ to $(1,2,3)$, the $xy$-plane and the $z$-axis.}
+The coordinate changes are $-1$, $5$ and $-1$, so the distance is
+$\sqrt{(-1)^2+5^2+(-1)^2}=3\sqrt{3}$.
+For the plane and axis, measure from $P=(2,-3,4)$ to each projection.
 \begin{align*}
-  d(P,Q)&=\sqrt{(4-1)^2+(2+2)^2+(3-3)^2}\\
-        &=\sqrt{9+16}=5.
+ xy\text{-plane}\quad &A=(2,-3,0) & d(P,A)&=|4|=4,\\
+ z\text{-axis}\quad &B=(0,0,4)   & d(P,B)&=\sqrt{2^2+(-3)^2}=\sqrt{13}.
 \end{align*}
-Both points have height $z=3$, so their separation lies entirely in a
-horizontal plane.
 \end{example}
 
-\begin{definition}[Sphere]
-A sphere is the set of points at a fixed distance $r>0$ from a center
-$C=(a,b,c)$. Its equation is
+% 35--48 min. Examples 6 and 8 can be left for independent practice.
+\section{Sets defined by distance}
+\subsection{Spheres and balls}
+Which points are five units from the origin? Using the distance formula gives
+\[
+  \sqrt{x^2+y^2+z^2}=5
+  \quad\Longleftrightarrow\quad x^2+y^2+z^2=25.
+\]
+\begin{definition}[Sphere and ball]
+The \textbf{sphere} of radius $r>0$ centered at $C=(a,b,c)$ consists
+of all points $P$ with $d(P,C)=r$. Squaring both sides gives
 \[
   (x-a)^2+(y-b)^2+(z-c)^2=r^2.
 \]
+The \textbf{open ball} consists of points with $d(P,C)<r$. The
+\textbf{closed ball} also includes the sphere, so $d(P,C)\leq r$.
 \end{definition}
 
-\begin{example}{Describe the sphere
-  $x^2+y^2+z^2-4x+2y-6z+5=0$.}
-Complete the square in each coordinate:
-\begin{align*}
- (x^2-4x)+(y^2+2y)+(z^2-6z)&=-5,\\
- (x-2)^2+(y+1)^2+(z-3)^2&=9.
-\end{align*}
-The center is $\boxed{(2,-1,3)}$ and the radius is $\boxed{3}$.
+\renewcommand{\solutionheight}{23mm}
+\begin{example}{Find an equation of the sphere centered at $(2,-1,3)$ through $(4,1,4)$.}
+The squared distance from the center to the given point is
+$r^2=2^2+2^2+1^2=9$. The equation is
+\[
+  (x-2)^2+(y+1)^2+(z-3)^2=9.
+\]
 \end{example}
 
-\begin{checkpoint}[Your turn]
-\begin{enumerate}
-  \item Write the equation of the sphere centered at $(0,1,-2)$ with radius $4$.
-  \item Describe the set $x^2+y^2+z^2\leq 9$.
-\end{enumerate}
-\answer{(1) $x^2+(y-1)^2+(z+2)^2=16$.
-  (2) The closed ball of radius $3$ centered at the origin.}
-\end{checkpoint}
+% Optional board work. Have students recognize the sphere from Example 5.
+\renewcommand{\solutionheight}{28mm}
+\begin{example}{Find the center and radius of the sphere $x^2+y^2+z^2-4x+2y-6z+5=0$.}
+Group the terms and complete each square. Add the same amounts to both sides.
+\begin{align*}
+  (x^2-4x)+(y^2+2y)+(z^2-6z)&=-5,\\
+  (x^2-4x+4)+(y^2+2y+1)+(z^2-6z+9)&=-5+4+1+9,\\
+  (x-2)^2+(y+1)^2+(z-3)^2&=9.
+\end{align*}
+This is the sphere from Example 5, with center $(2,-1,3)$ and radius $3$.
+\end{example}
 
-\begin{takeaway}
-Read an equation geometrically: a fixed coordinate gives a plane; a fixed
-distance from a point gives a sphere.
-\end{takeaway}
+\newpage
+\subsection{Intersections and spherical regions}
+\renewcommand{\solutionheight}{32mm}
+\begin{example}{Where does the sphere from Example 5 meet the $yz$-plane?
+What happens if we use the $xy$-plane instead?}
+On the $yz$-plane, set $x=0$. This leaves
+\[
+  4+(y+1)^2+(z-3)^2=9
+  \quad\Longrightarrow\quad (y+1)^2+(z-3)^2=5.
+\]
+This is a circle in the $yz$-plane with center $(0,-1,3)$ and radius $\sqrt{5}$. On the $xy$-plane, $z=0$ gives $(x-2)^2+(y+1)^2=0$.
+Only the point $(2,-1,0)$ satisfies both conditions.
+\end{example}
+
+% Optional board work. Sketch a vertical slice before drawing the solid.
+\renewcommand{\solutionheight}{46mm}
+\begin{example}{Describe and sketch the set
+\[
+  1\leq x^2+y^2+z^2\leq4,\qquad z\leq0.
+\]}
+Taking square roots gives $1\leq d(P,O)\leq2$. Keep the points between
+the spheres of radii $1$ and $2$, including both surfaces. The condition
+$z\leq0$ keeps the lower half of this spherical shell.
+\par\smallskip
+{\centering
+\spacesketch{A vertical slice is the lower half of a circular ring with
+inner radius one and outer radius two. Revolving it about the z-axis gives
+a lower hemispherical shell whose flat top is an annulus.}{%
+\begin{tikzpicture}[font=\small,scale=1.06]
+  \begin{scope}
+    \fill[notesteal!18] (-2,0) arc (180:360:2)--(1,0) arc (360:180:1)--cycle;
+    \draw[spaceaxis] (-2.44,0)--(2.5,0) node[right]{$x$};
+    \draw[spaceaxis] (0,-2.27)--(0,.75) node[above]{$z$};
+    \draw[focus] (-2,0) arc (180:360:2)--(1,0) arc (360:180:1)--cycle;
+    \foreach \k in {-2,-1,1,2}
+      \draw[notesink] (\k,-.07)--(\k,.07) node[above]{$\k$};
+    \node at (0,-2.72) {Slice in the $xz$-plane};
+  \end{scope}
+  \begin{scope}[xshift=6.5cm]
+    \fill[notesblue!13] (-2,0) arc (180:360:2) arc (360:180:2 and .6);
+    \draw[edge] (-2,0) arc (180:360:2);
+    \draw[guide] (-1,0) arc (180:360:1);
+    \path[even odd rule,fill=notesteal!28] (0,0) ellipse (2 and .6)
+      (0,0) ellipse (1 and .3);
+    \draw[focus] (0,0) ellipse (2 and .6) (0,0) ellipse (1 and .3);
+    \draw[guide] (0,-2.25)--(0,0);
+    \draw[spaceaxis] (0,0)--(0,.98) node[above]{$z$};
+    \node at (0,-2.72) {Lower half of the shell};
+  \end{scope}
+\end{tikzpicture}}%
+\par}
+At $z=0$ the set is the closed ring $1\leq x^2+y^2\leq4$.
+The hole in the middle comes from the lower bound on distance.
+\end{example}
+
+% 48--50 min. Ask for the equations before revealing the comparison.
+\subsection*{Two units from what?}
+For each object below, write an equation for the set of points exactly two
+units from it. How does the shape change as we measure from a plane, then a
+line, then a point?
+
+\ifthenelse{\boolean{showanswer}}{%
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Measure from} & \textbf{Condition} & \textbf{Set of points}\\
+\midrule
+The $xy$-plane & $|z|=2$ & Two planes, $z=\pm2$\\
+The $z$-axis & $x^2+y^2=4$ & Cylindrical surface\\
+The origin & $x^2+y^2+z^2=4$ & Sphere\\
+\bottomrule
+\end{tabular}
+\end{center}
+}{%
+\textbf{(a) The $xy$-plane}\workingspace[16mm]
+\textbf{(b) The $z$-axis}\workingspace[16mm]
+\textbf{(c) The origin}\workingspace[16mm]
+}
 \end{document}
