@@ -70,22 +70,57 @@ Let's begin with how to describe a singular point in 3D space.
 To illustrate a two-dimensional (2D) space on paper, we draw a horizontal $x$-axis and a perpendicular $y$-axis. How do we draw a 3D space? By convention, we follow the \textbf{right-hand rule}, curl your fingers from positive $x$ toward positive $y$. Your thumb points toward positive $z$. It's understood that the three axes are perpendicular to each other.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.4\linewidth]{Images/rhs_rule.png}
-    \caption{To draw 3D space, draw the $y$-axis horizontal along the middle finger, $z$-axis vertical along the thumb, and $x$-axis extending toward you along the index finger.}
-    \label{fig:placeholder}
+    \begin{minipage}[c]{.44\linewidth}
+      \centering
+      \includegraphics[width=.91\linewidth]{Images/rhs_rule.png}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{.54\linewidth}
+      \centering
+      \spacesketch{The xy-plane forms the floor. The xz- and yz-planes form walls that meet along the vertical z-axis.}{%
+      \resizebox{.96\linewidth}{!}{%
+      \begin{tikzpicture}[line join=round,>=stealth]
+        \coordinate (O) at (0,0);
+        \coordinate (X) at (-2.2,-1.4);
+        \coordinate (Y) at (3,0);
+        \coordinate (Z) at (0,2.6);
+        \draw[notesblue,fill=notesblue!13] (O)--(X)--++(0,2.6)--(Z)--cycle;
+        \draw[notesteal,fill=notesteal!13] (O)--(Y)--++(0,2.6)--(Z)--cycle;
+        \draw[orange!70!black,fill=orange!17] (O)--(X)--++(3,0)--(Y)--cycle;
+        \node at (-1.1,.60) {$xz$-plane};
+        \node at (1.5,1.3) {$yz$-plane};
+        \node at (.4,-.7) {$xy$-plane};
+        \draw[->,thick] (O)--(-2.65,-1.686) node[below left] {$x$};
+        \draw[->,thick] (O)--(3.55,0) node[right] {$y$};
+        \draw[->,thick] (O)--(0,3.1) node[above] {$z$};
+      \end{tikzpicture}}}
+    \end{minipage}
+    \caption{Point your right index finger toward you ($x$), your middle finger to the right ($y$), and your thumb up ($z$). Each pair of axes determines a coordinate plane.}
+    \label{fig:coordinate-planes}
 \end{figure}
 
 \subsection{Drawing a Point}
 In 2D space, we designated the location of a point with the \textbf{tuple} $(x,y)$. For example, the tuple $(3,4)$ meant that a point had existed 3 units right and 4 unit up from the origin. The \textit{ordered triple} $(x,y,z)$ is an extension of the same idea. 
 
 
-Take the floor as the $xy$-plane. Extend it and two adjoining walls indefinitely. These
-three \textbf{coordinate planes} divide space into eight \textbf{octants}.
+\subsection{Coordinate Planes}
+Imagine standing in the corner of a room with the origin at your feet.
+The $x$- and $y$-axes run along the edges of the floor. You can move in
+either direction along either axis and stay on the floor. What happens
+to your height? It stays at zero, so every point on the $xy$-plane has
+the form $(x,y,0)$.
+
+The two walls meet along the $z$-axis. On the wall containing the $x$-
+and $z$-axes, you can change $x$ and $z$ while $y$ stays zero.
+Which coordinate stays zero on the other wall?
 \[
   xy\text{-plane}\ (z=0)\qquad
   xz\text{-plane}\ (y=0)\qquad
   yz\text{-plane}\ (x=0).
 \]
+
+The sketch shows only part of each plane. Extend the floor and both
+walls indefinitely in all directions. These three \textbf{coordinate planes}
+divide space into eight regions called \textbf{octants}.
 
 \begin{definition}[Orthogonal projection]
 Projecting $P$ onto a coordinate plane or axis gives the closest point on it.
