@@ -1,195 +1,515 @@
-% Accessible PDF: requires LuaLaTeX and a recent LaTeX distribution.
-% The metadata declaration must come before \documentclass.
-\DocumentMetadata{
-  tagging=on,
-  tagging-setup={math/setup=mathml-SE},
-  pdfstandard=ua-2,
-  lang=en-US
-}
+% LuaLaTeX (TeX Live 2025 or newer) produces the tagged edition.
+% pdfLaTeX uses the untagged layout in notes.sty for print previews.
+\ifdefined\luatexversion
+  \DocumentMetadata{
+    tagging=on,
+    tagging-setup={math/setup=mathml-SE},
+    pdfstandard=ua-2,
+    lang=en-US
+  }
+\fi
 \documentclass[11pt]{article}
- % Compile with LuaLaTeX (TeX Live 2025 or newer).
-\makeatletter
-\def\input@path{{../}}
-\makeatother
-\usepackage{notes}
-\setboolean{showanswer}{true}
+% Prefer the course stylesheet to the unrelated TeX Live notes package.
+% Compile from the project root or from this lecture's directory.
+% Uncomment the following line for a 2-inch left margin on every page.
+% \PassOptionsToPackage{widemargin}{notes}
+\IfFileExists{./notes.sty}{\usepackage{notes}}{\usepackage{../notes}}
+\setboolean{showanswer}{true} % false leaves space for students' work.
+
+% The sketches are described in the adjacent text. Keep each one together
+% as a single figure in the tagged edition, including its labels.
+\ExplSyntaxOn
+\NewDocumentCommand{\vectorsketch}{m +m}{
+  \leavevmode
+  \IfDocumentMetadataTF{
+    \tag_mc_end_push:
+    \tagstructbegin{tag=Figure,alt={#1}}\tagmcbegin{}
+    \SuspendTagging{vectorsketch}
+  }{}
+  #2
+  \IfDocumentMetadataTF{
+    \ResumeTagging{vectorsketch}\tagmcend\tagstructend
+    \tag_mc_begin_pop:n{}
+  }{}
+}
+\ExplSyntaxOff
+\tikzset{
+  vaxis/.style={->,>=Latex,thin,notesink},
+  varrow/.style={-{Latex[length=2.6mm,width=1.8mm]},very thick,notesblue},
+  vstep/.style={varrow,notesteal},
+  vresult/.style={varrow,notesink},
+  vguide/.style={densely dashed,notesmuted},
+  vgrid/.style={very thin,notesrule,step=1}
+}
 
 \begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\parskip}{4pt plus 1pt}
 \lesson[Stewart, Calculus, 9th edition\enspace\textbullet\enspace Section 12.2]
   {1.2}{Vectors}
 
+In Lecture 1.1, we used points to describe where things are. How do we
+describe a \emph{change} in position? How do we combine several changes
+into one?
+
 \begin{learninggoals}
 \begin{enumerate}
-\item Represent vectors geometrically and algebraically.
-\item Perform vector arithmetic using both representations.
-\item Determine magnitude, direction, and unit vectors.
-\item Decompose vectors into components and calculate resultants.
-\item Use vector arithmetic to solve geometric problems involving displacement and linear combinations.
+  \setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+  \item Represent a displacement with an arrow and with components.
+  \item Add, subtract and scale vectors graphically and algebraically.
+  \item Use linear combinations to describe how to reach a point.
+  \item Find a vector's magnitude and construct a unit vector in its direction.
+  \item Resolve forces into components and find their resultant.
 \end{enumerate}
 \end{learninggoals}
 
-\section{Vectors and their components}
-A point tells us \emph{where}. A vector describes a displacement: how far
-and in which direction.
+% 0--6 min. Draw the sphere from the end of 1.1. Ask for two possible
+% endpoints before giving the name of the missing information.
+\section{Displacement and direction}
+\begin{minipage}[c]{.68\linewidth}
+\textbf{Two units from the origin.} You start at $O$ and end up exactly
+two units from $O$. Where could you be?
 
-\cols{%
-\begin{definition}[Vector]
-A \textbf{vector} has both magnitude (length) and direction. Two arrows
-represent the same vector when they have the same length and direction,
-even if they start at different points.
-\end{definition}
-}{%
+Every point on the sphere $x^2+y^2+z^2=4$ is a possible endpoint.
+What else would you need to know to pick out a single point?
+\answer{The direction from $O$ to the endpoint.}
+\end{minipage}\hfill
+\begin{minipage}[c]{.30\linewidth}
 \centering
-\begin{tikzpicture}[scale=0.6,>=Latex,font=\small]
-  \draw[step=1,notesrule!65,very thin] (-0.3,-0.3) grid (7.3,3.6);
-  \draw[->,notesmuted] (-0.3,0)--(7.6,0) node[right]{$x$};
-  \draw[->,notesmuted] (0,-0.3)--(0,3.9) node[above]{$y$};
-  \draw[->,very thick,notesblue] (0,0)--(3,2) node[midway,above left]{$\B{v}$};
-  \draw[->,very thick,notesteal] (4,1)--(7,3) node[midway,above left]{$\B{v}$};
-  \fill[notesblue] (0,0) circle (2pt);
-  \fill[notesteal] (4,1) circle (2pt);
-\end{tikzpicture}
+\vectorsketch{Two arrows from the center O to points A and B on a sphere
+of radius two have equal lengths and different directions.}{%
+\begin{tikzpicture}[font=\small]
+  \fill[notesblue!5] (0,0) circle (1.39);
+  \draw[notesblue,thick] (0,0) circle (1.39);
+  \draw[notesmuted] (-1.39,0) arc (180:360:1.39 and .41);
+  \draw[vguide] (-1.39,0) arc (180:0:1.39 and .41);
+  \draw[varrow] (0,0)--(51:1.39) node[above right=-1pt] {$A$};
+  \draw[vstep] (0,0)--(155:1.39) node[above left=-1pt] {$B$};
+  \fill[notesink] (0,0) circle (1.5pt) node[below=0pt] {$O$};
+\end{tikzpicture}}%
+\end{minipage}
 
-{\small\color{notesmuted}Same displacement: 3 units right and 2 units up.}
-}
-
-\subsection*{Component form}
-We write $\B{v}=\cvec{v_1,v_2}$ in the plane and
-$\B{v}=\cvec{v_1,v_2,v_3}$ in space. The components record the change in each
-coordinate. For points $P=(x_1,y_1,z_1)$ and $Q=(x_2,y_2,z_2)$,
-\[
-  \vec{PQ}=\cvec{x_2-x_1,\ y_2-y_1,\ z_2-z_1}.
-\]
-Subtract \textbf{terminal minus initial}. Moving the arrow so its initial
-point is the origin gives its \emph{position vector} representation.
-
-\begin{definition}[Magnitude]
-The magnitude of $\B{v}=\cvec{v_1,v_2,v_3}$ is
-\[
-  \lVert\B{v}\rVert=\sqrt{v_1^2+v_2^2+v_3^2}.
-\]
-For a vector in the plane, omit the third component. The \textbf{zero vector}
-$\B{0}$ has all components zero; it has magnitude zero and no direction.
+\begin{definition}[Scalars and vectors]
+A \textbf{scalar} is a real number. A nonzero \textbf{vector} $\B v$ has
+a \textbf{magnitude} (length) $\lVert\B v\rVert$ and a \textbf{direction}.
+The \textbf{zero vector} $\B 0$ has length zero and no direction.
+A speed of $30$~mph is a scalar. A velocity of $30$~mph east is a vector.
 \end{definition}
 
-\begin{example}{Find the vector from $P=(1,-2,3)$ to $Q=(4,2,3)$ and its magnitude.}
-The displacement is
+The \textbf{displacement} from $A$ to $B$ is the vector $\vec{AB}$. Draw
+an arrow with its tail at $A$ (initial point) and its head at $B$ (terminal
+point). Acceleration and force are also vectors.
+
+\subsection*{Does it matter where the arrow starts?}
+\begin{minipage}[c]{.42\linewidth}
+\centering
+\vectorsketch{Arrows from A to B and from C to D each move three grid
+squares to the right and two up.}{%
+\begin{tikzpicture}[scale=.64,font=\small]
+  \draw[vgrid] (0,0) grid (8,4);
+  \draw[varrow] (0,1) node[below right] {$A$}--(3,3) node[above] {$B$};
+  \draw[vstep] (4,0) node[above left] {$C$}--(7,2) node[above] {$D$};
+  \foreach \p in {(0,1),(4,0)} \fill[notesink] \p circle (2pt);
+\end{tikzpicture}}%
+\end{minipage}\hfill
+\begin{minipage}[c]{.55\linewidth}
+Both arrows go three squares right and two up. They have the same
+length and direction, so $\vec{AB}=\vec{CD}$.
+
+Sliding an arrow preserves the vector. Reversing it gives the
+\textbf{opposite vector} $\vec{BA}=-\vec{AB}$.
+\end{minipage}
+
+\begin{checkpoint}[A round trip]
+You walk three meters east and then three meters west. How far did you
+walk? What was your displacement?
+\answer{You walked six meters and returned to the start. Your displacement was $\B 0$.}
+\end{checkpoint}
+
+\newpage
+% 6--15 min. Have students trace the two paths before drawing the diagonal.
+\section{Combining displacements geometrically}
+You walk from $A$ to $B$, then from $B$ to $C$. What single displacement
+gets you from your starting point to your final position?
+
+\subsection{Addition}
+Place the tail of the second arrow at the head of the first. The sum
+runs from the first tail to the last head. This is the \textbf{triangle law}.
 \[
-  \vec{PQ}=\cvec{4-1,\ 2-(-2),\ 3-3}=\cvec{3,4,0}.
+  \vec{AB}+\vec{BC}=\vec{AC}.
 \]
-Its magnitude is $\lVert\vec{PQ}\rVert=\sqrt{3^2+4^2+0^2}=5$.
-Reversing the trip gives $\vec{QP}=\cvec{-3,-4,0}$: the same length,
-with the opposite direction.
+
+{\centering
+\vectorsketch{On the left, u goes from A to B and v from B to C.
+On the right the same two arrows are drawn in both orders. The diagonal
+from A to C is the sum in either order.}{%
+\begin{tikzpicture}[font=\small]
+  \foreach \i in {0,1}{
+    \begin{scope}[xshift=\i*6.8cm]
+      \coordinate (A) at (0,0);
+      \coordinate (B) at (3.45,.24);
+      \coordinate (C) at (4.45,2.15);
+      \coordinate (D) at (1,1.91);
+      \ifnum\i=1
+        \draw[vstep] (A)--(D) node[midway,left] {$\B v$};
+        \draw[varrow] (D)--(C) node[midway,above] {$\B u$};
+      \fi
+      \draw[varrow] (A)--(B) node[midway,below] {$\B u$};
+      \draw[vstep] (B)--(C) node[midway,right] {$\B v$};
+      \draw[vresult] (A)--(C) node[midway,above left=-1pt] {$\B u+\B v$};
+      \node[below left=-1pt] at (A) {$A$};
+      \node[below right=-1pt] at (B) {$B$};
+      \node[above right=-1pt] at (C) {$C$};
+      \node[notesmuted] at (2.2,-.83)
+        {\ifnum\i=0 Triangle law\else Parallelogram law\fi};
+    \end{scope}
+  }
+\end{tikzpicture}}\par}
+
+Take the steps in the other order. You reach the same point $C$.
+The \textbf{parallelogram law} gives both sums as the same diagonal,
+so $\B u+\B v=\B v+\B u$. What is $\vec{AB}+\vec{BC}+\vec{CA}$?
+\answer{The last step takes you back to $A$, so the sum is $\B 0$.}
+
+\subsection{Scaling and subtraction}
+Multiplying $\B v$ by $c$ scales its length by $|c|$. For $\B v\ne\B 0$,
+a positive $c$ preserves direction and a negative $c$ reverses it. For
+instance, $-2\B v$ points the other way and is twice as long. Multiplying
+by zero gives $\B 0$.
+
+\begin{minipage}[c]{.62\linewidth}
+To subtract, add the opposite vector,
+$\B u-\B v=\B u+(-\B v)$.
+
+Alternatively, start both arrows at the same point. Which step takes
+you from the head of $\B v$ to the head of $\B u$?
+\end{minipage}\hfill
+\begin{minipage}[c]{.36\linewidth}
+\centering
+\vectorsketch{With both tails at one point, the difference u minus v
+runs from the head of v to the head of u.}{%
+\begin{tikzpicture}[font=\small]
+  \draw[varrow] (0,0)--(3.45,.24) node[midway,below] {$\B u$};
+  \draw[vstep] (0,0)--(1,1.91) node[midway,left] {$\B v$};
+  \draw[vresult] (1,1.91)--(3.45,.24) node[pos=.51,above right=-2pt] {$\B u-\B v$};
+\end{tikzpicture}}%
+\end{minipage}
+
+\renewcommand{\solutionheight}{12mm}
+\begin{example}{%
+\begin{minipage}[c]{.48\linewidth}
+Use the two arrows on the grid to sketch $\B a-2\B b$. Start at $O$.
+Which way will the result point?
+\end{minipage}\hfill
+\begin{minipage}[c]{.49\linewidth}
+\centering
+\vectorsketch{The arrow a goes three squares right and one up from O.
+The arrow b goes one square right and two up. The grid extends
+four squares below O.}{%
+\begin{tikzpicture}[scale=.57,font=\small]
+  \draw[vgrid] (-2,-4) grid (6,3);
+  \draw[varrow] (0,0)--(3,1) node[right] {$\B a$};
+  \draw[vstep] (0,0)--(1,2) node[above] {$\B b$};
+  \fill[notesink] (0,0) circle (1.8pt) node[above left] {$O$};
+  \ifthenelse{\boolean{showanswer}}{%
+    \draw[vstep,dashed] (3,1)--(1,-3) node[midway,right] {$-2\B b$};
+    \draw[vresult] (0,0)--(1,-3) node[midway,left] {$\B a-2\B b$};
+  }{}
+\end{tikzpicture}}%
+\end{minipage}}
+From the head of $\B a$, go twice as far as $\B b$ in the opposite
+direction. The final arrow goes one square right and three down from $O$.
 \end{example}
 
 \newpage
-\section{Adding and scaling vectors}
-Vector arithmetic works one component at a time. A \textbf{scalar} is an
-ordinary real number that scales a vector.
+% 15--23 min. Return to the differences under the square root in 1.1.
+\section{Components of a vector}
+How do we calculate the change in position exactly? Recall the distance
+between $A=(x_1,y_1,z_1)$ and $B=(x_2,y_2,z_2)$ from Lecture 1.1.
+\[
+  d(A,B)=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}.
+\]
+If we switch $A$ and $B$, each difference changes sign. Squaring hides
+that change. To tell the two trips apart, keep the three signed differences.
+
+\begin{definition}[Components]
+The \textbf{components} of a displacement record the change along each
+axis. For each coordinate, subtract the initial value from the final value
+(\textbf{head minus tail}).
+\[
+  \vec{AB}=\cvec{\Delta x,\Delta y,\Delta z}
+  =\cvec{x_2-x_1,\,y_2-y_1,\,z_2-z_1}.
+\]
+In the plane we need only $\cvec{\Delta x,\Delta y}$.
+\end{definition}
+
+\renewcommand{\solutionheight}{23mm}
+\begin{example}{Let $A=(1,-2,3)$ and $B=(4,2,3)$. Find $\vec{AB}$ and $\vec{BA}$.}
+Read each change from start to finish.
+\[
+ \vec{AB}=\cvec{4-1,\,2-(-2),\,3-3}=\cvec{3,4,0}.
+\]
+The return trip gives $\vec{BA}=\cvec{-3,-4,0}$. The height stays the
+same on each straight trip, even though both points have height $3$.
+\end{example}
+
+\subsection{Position vectors}
+The \textbf{position vector} of $P=(x,y,z)$ is $\vec{OP}=\cvec{x,y,z}$,
+the arrow from the origin to $P$.
+\par\smallskip
+\begin{minipage}[c]{.44\linewidth}
+\centering
+\vectorsketch{The arrow from O to P is the net effect of moving two units
+along positive x, one along negative y and two down along negative z.
+The dashed path traces those three changes.}{%
+\begin{tikzpicture}[font=\small,scale=.91]
+  \coordinate (O) at (0,0);
+  \coordinate (X) at (-1.6,-.98);
+  \coordinate (Y) at (-2.73,-.78);
+  \coordinate (P) at (-2.73,-3.08);
+  \draw[vaxis] (.80,.49)--(-2.28,-1.397) node[below] {$x$};
+  \draw[vaxis] (-1.54,.273)--(1.42,-.251) node[right] {$y$};
+  \draw[vaxis] (0,-2.72)--(0,1.08) node[above] {$z$};
+  \draw[vstep,dashed] (O)--(X) node[midway,above left=-1pt] {$2$};
+  \draw[vstep,dashed] (X)--(Y) node[midway,above] {$-1$};
+  \draw[vstep,dashed] (Y)--(P) node[midway,left] {$-2$};
+  \draw[varrow] (O)--(P) node[below] {$P$};
+  \fill[notesink] (O) circle (1.6pt) node[above right] {$O$};
+\end{tikzpicture}}%
+\end{minipage}\hfill
+\begin{minipage}[c]{.53\linewidth}
+Start at $O$. Move $2$ units along $x$, $-1$ along $y$ and $-2$ along
+$z$. Where do you land?
+\begin{align*}
+  \text{Point}\quad &P=(2,-1,-2)\\
+  \text{Vector}\quad &\vec{OP}=\cvec{2,-1,-2}
+\end{align*}
+The numbers agree because the arrow starts at the origin.
+\end{minipage}
+
+\begin{checkpoint}[Find the endpoint]
+Start at $C=(-1,4,2)$ and make the displacement $\cvec{2,-1,-2}$.
+Where do you land?
+\answer{Add the changes to get $(-1+2,4-1,2-2)=(1,3,0)$.}
+\end{checkpoint}
+
+\newpage
+% 23--31 min. Revisit the sketch from Example 1 before using the formulas.
+\section{Vector algebra}
+Can we find the arrow in Example 1 without sketching it? Add the
+horizontal changes together, then do the same for the vertical changes.
 
 \begin{definition}[Vector operations]
-For $\B{u}=\cvec{u_1,u_2,u_3}$, $\B{v}=\cvec{v_1,v_2,v_3}$, and $c\in\mathbb{R}$,
+For $\B u=\cvec{u_1,u_2,u_3}$, $\B v=\cvec{v_1,v_2,v_3}$ and a scalar $c$,
 \begin{align*}
- \B{u}+\B{v}&=\cvec{u_1+v_1,\ u_2+v_2,\ u_3+v_3},\\
- c\B{u}&=\cvec{cu_1,\ cu_2,\ cu_3}.
+  \B u+\B v &= \cvec{u_1+v_1,\,u_2+v_2,\,u_3+v_3},\\
+  \B u-\B v &= \cvec{u_1-v_1,\,u_2-v_2,\,u_3-v_3},\\
+  c\B v &= \cvec{cv_1,\,cv_2,\,cv_3}.
 \end{align*}
-Subtraction means adding the opposite: $\B{u}-\B{v}=\B{u}+(-\B{v})$.
 \end{definition}
 
-\subsection*{The geometry of addition}
-To add $\B{u}$ and $\B{v}$, place the tail of $\B{v}$ at the head of $\B{u}$.
-The sum runs from the first tail to the last head.
+\renewcommand{\solutionheight}{16mm}
+\begin{example}{For $\B a=\cvec{3,1}$ and $\B b=\cvec{1,2}$, compute $\B a-2\B b$.
+Check your sketch in Example 1.}
+Double $\B b$ before subtracting.
+\[
+ \B a-2\B b=\cvec{3,1}-2\cvec{1,2}=\cvec{1,-3}.
+\]
+The tip is one square right and three down, as in the sketch.
+\end{example}
 
-\begin{center}
-\begin{tikzpicture}[scale=0.85,>=Latex,font=\small]
-  \coordinate (O) at (0,0);
-  \coordinate (U) at (3,0.6);
-  \coordinate (V) at (1,2);
-  \coordinate (S) at (4,2.6);
-  \draw[dashed,notesrule,thick] (O)--(V)--(S);
-  \draw[->,very thick,notesblue] (O)--(U) node[midway,below]{$\B{u}$};
-  \draw[->,very thick,notesteal] (U)--(S) node[midway,right]{$\B{v}$};
-  \draw[->,very thick,notesink] (O)--(S) node[midway,above left]{$\B{u}+\B{v}$};
-  \fill[notesink] (O) circle (1.8pt);
-\end{tikzpicture}
-\end{center}
+Vector addition is commutative and associative. Scalar multiplication
+distributes over addition.
+\[
+  c(\B u+\B v)=c\B u+c\B v.
+\]
 
-Scaling by $c$ changes the length by a factor of $|c|$:
-$\lVert c\B{v}\rVert=|c|\lVert\B{v}\rVert$.
-For a nonzero vector, $c>0$ preserves direction and $c<0$ reverses it.
-For $c=0$, the result is the zero vector.
+\subsection{Three basic moves}
+Can we reach any point in space using only steps along the coordinate
+axes? The \textbf{standard basis vectors} give one-unit steps along the
+positive axes.
+\[
+  \B i=\cvec{1,0,0},\qquad \B j=\cvec{0,1,0},\qquad \B k=\cvec{0,0,1}.
+\]
+A \textbf{linear combination} is a sum of scalar multiples of vectors.
+We can build any vector in space this way.
+\[
+  \cvec{v_1,v_2,v_3}=v_1\B i+v_2\B j+v_3\B k.
+\]
 
-\begin{example}{Let $\B{u}=\cvec{2,-1,3}$ and $\B{v}=\cvec{-1,4,2}$.
-Find $\B{u}+\B{v}$ and $2\B{u}-\B{v}$.}
-Add and scale corresponding components:
+\renewcommand{\solutionheight}{21mm}
+\begin{example}{Let $\B u=\cvec{2,-1,3}$ and $\B v=\cvec{-1,4,2}$.
+Write $\B u+\B v$ and $2\B u-\B v$ in terms of $\B i,\B j,\B k$.}
+Compute one component at a time.
 \begin{align*}
- \B{u}+\B{v}&=\cvec{2-1,\ -1+4,\ 3+2}=\cvec{1,3,5},\\
- 2\B{u}-\B{v}&=\cvec{4,-2,6}-\cvec{-1,4,2}=\cvec{5,-6,4}.
+ \B u+\B v&=\cvec{1,3,5}=\B i+3\B j+5\B k,\\
+ 2\B u-\B v&=\cvec{5,-6,4}=5\B i-6\B j+4\B k.
 \end{align*}
 \end{example}
 
-\begin{example}{A displacement of $\cvec{3,1}$ is followed by a displacement
-of $\cvec{-1,2}$. Find the total displacement. Is its magnitude the total
-distance traveled along the two straight segments?}
-The total displacement is $\cvec{3,1}+\cvec{-1,2}=\cvec{2,3}$,
-with magnitude $\sqrt{13}$. The distance traveled is
-$\sqrt{10}+\sqrt{5}$, which is larger. Displacement measures the change
-between the endpoints; distance traveled depends on the path.
-\end{example}
+% Optional practice for the reverse problem in Stewart 12.2, Exercise 45.
+\subsection*{Can we use other directions?}
+How many steps in each direction will get us from $O$ to $(4,2)$?
+Solve for $s$ and $t$.
+\[
+  s\cvec{1,1}+t\cvec{1,-1}=\cvec{4,2}.
+\]
+\answer{Match components. From $s+t=4$ and $s-t=2$ we get $s=3$ and $t=1$.}
 
 \newpage
-\section{Unit vectors and direction}
-Sometimes we want to specify a direction independently of a length.
+% 31--40 min. Ask for the length of the walk and the displacement separately.
+\section{Magnitude and direction}
+How do we recover length and direction from components? For the length,
+use the distance formula from Lecture 1.1. If $\B v=\vec{AB}$, then
+$\lVert\B v\rVert=d(A,B)$.
+\[
+  \lVert\cvec{a,b}\rVert=\sqrt{a^2+b^2},
+  \qquad
+  \lVert\cvec{a,b,c}\rVert=\sqrt{a^2+b^2+c^2}.
+\]
+
+\renewcommand{\solutionheight}{19mm}
+\begin{example}{Walk $3$ meters east, then $4$ meters north. How far did
+you walk? How far are you from where you started?}
+You walk $3+4=7$ meters. Taking east and north as positive, we get
+\[
+  \B v=\cvec{3,0}+\cvec{0,4}=\cvec{3,4}.
+\]
+You finish $\lVert\B v\rVert=\sqrt{3^2+4^2}=5$ meters from the start.
+These are the same horizontal changes as in Example 2.
+\end{example}
+
+\subsection{How do we describe direction alone?}
+Imagine shrinking the arrow in Example 5 until it is one unit long.
+Which scalar should we use? Since $\lVert c\B v\rVert=|c|\lVert\B v\rVert$,
+multiplying by $\tfrac15$ gives a vector of length $\tfrac15\cdot5=1$
+pointing in the same direction.
 
 \begin{definition}[Unit vector]
-A \textbf{unit vector} has magnitude $1$. For any nonzero vector $\B{v}$,
+A \textbf{unit vector} has length one. To \textbf{normalize} $\B v\ne\B 0$,
+divide by its length.
 \[
-  \B{u}=\frac{\B{v}}{\lVert\B{v}\rVert}
+  \widehat{\B v}=\frac{\B v}{\lVert\B v\rVert}
+  \qquad\text{so that}\qquad
+  \B v=\underbrace{\lVert\B v\rVert}_{\text{magnitude}}\,
+        \underbrace{\widehat{\B v}}_{\text{direction}}.
 \]
-is the unit vector in the same direction as $\B{v}$. This process is called
-\textbf{normalizing} the vector.
+The zero vector has no direction and cannot be normalized.
 \end{definition}
 
-Division by the magnitude scales the length to $1$ without changing the
-direction. The zero vector cannot be normalized because its magnitude is zero.
-
-\begin{example}{Find a unit vector pointing from $A=(1,2,-1)$ toward $B=(3,1,1)$.}
-First find the displacement and its length:
+\renewcommand{\solutionheight}{23mm}
+\begin{example}{Find vectors of lengths $1$ and $12$ in the direction of $\cvec{3,4}$.}
+Divide by $5$ to get a unit vector. Then multiply by $12$.
 \[
-  \vec{AB}=\cvec{2,-1,2},
-  \qquad \lVert\vec{AB}\rVert=\sqrt{4+1+4}=3.
+  \widehat{\B v}=\cvec{\tfrac35,\tfrac45},
+  \qquad 12\widehat{\B v}=\cvec{\tfrac{36}5,\tfrac{48}5}.
 \]
-Divide each component by $3$:
-\[
-  \B{u}=\cvec{\tfrac23,-\tfrac13,\tfrac23}.
-\]
-Check: $\lVert\B{u}\rVert=\sqrt{\frac49+\frac19+\frac49}=1$.
-The unit vector pointing in the opposite direction is $-\B{u}$.
+Check that $\lVert\widehat{\B v}\rVert=\sqrt{(3/5)^2+(4/5)^2}=1$.
+Multiplying $\widehat{\B v}$ by any $r>0$ gives a vector of length $r$
+in the same direction.
 \end{example}
 
-\subsection*{The standard unit vectors}
-The coordinate axes supply three natural unit vectors:
-\[
-  \B{i}=\cvec{1,0,0},\qquad
-  \B{j}=\cvec{0,1,0},\qquad
-  \B{k}=\cvec{0,0,1}.
-\]
-Every vector can be expressed using these directions:
-\[
-  \cvec{v_1,v_2,v_3}=v_1\B{i}+v_2\B{j}+v_3\B{k}.
-\]
-For instance, $\cvec{2,-1,2}=2\B{i}-\B{j}+2\B{k}$.
+% Optional practice. A tangent line admits two opposite unit directions.
+\subsection*{A connection to Calculus I}
+Find \emph{both} unit vectors parallel to the tangent line to $y=x^2$
+at $(1,1)$. How does the slope give a direction?
+\answer{Since $y'=2x$, the slope at $x=1$ is $2$. A run of $1$ gives a
+rise of $2$, so $\cvec{1,2}$ is tangent. The unit vectors are
+$\pm\cvec{1,2}/\sqrt{5}$.}
 
-\begin{example}{Find a vector of magnitude $12$ in the same direction as
-$\B{v}=2\B{i}-\B{j}+2\B{k}$.}
-The vector $\B{v}$ has magnitude $3$, so its unit direction is
-$\B{u}=\frac13\B{v}$. Multiply this unit vector by the desired length:
+\newpage
+% 40--47 min. Ask which cable wins horizontally before doing any arithmetic.
+\section{Components and resultants}
+Given a length and a direction, how do we find the components? In the
+plane, measure the \textbf{direction angle} $\theta$ counterclockwise from
+the positive $x$-axis.
+
+\begin{minipage}[c]{.39\linewidth}
+\centering
+\vectorsketch{A vector v of length r makes angle theta with the positive
+x-axis. Its horizontal and vertical components are r cosine theta and
+r sine theta.}{%
+\begin{tikzpicture}[font=\small,scale=.93]
+  \draw[vaxis] (-.22,0)--(4.02,0) node[right] {$x$};
+  \draw[vaxis] (0,-.16)--(0,2.79) node[above] {$y$};
+  \draw[notesteal,thick] (0,0)--(3.15,0) node[midway,below] {$r\cos\theta$};
+  \draw[notesteal,thick] (3.15,0)--(3.15,2.2)
+    node[midway,right] {$r\sin\theta$};
+  \draw[notesmuted] (2.93,0)--(2.93,.22)--(3.15,.22);
+  \draw[notesink] (.83,0) arc (0:34.93:.83);
+  \node at (17.5:1.15) {$\theta$};
+  \draw[varrow] (0,0)--(3.15,2.2) node[pos=.55,above left] {$r$};
+  \node[above] at (3.15,2.2) {$\B v$};
+\end{tikzpicture}}%
+\end{minipage}\hfill
+\begin{minipage}[c]{.58\linewidth}
+For $r=\lVert\B v\rVert>0$, the unit circle gives
 \[
-  \B{w}=12\B{u}=4\B{v}=8\B{i}-4\B{j}+8\B{k}.
+  \B v=\cvec{r\cos\theta,\,r\sin\theta}.
 \]
-Indeed, $\lVert\B{w}\rVert=\sqrt{64+16+64}=12$.
+Conversely, if $\B v=\cvec{a,b}$, then
+\[
+  \cos\theta=\frac{a}{r},\qquad \sin\theta=\frac{b}{r}.
+\]
+Check the signs to choose the quadrant.
+\end{minipage}
+
+How do two forces combine? Their \textbf{resultant} is their vector sum.
+Add the horizontal components, then the vertical components.
+
+\renewcommand{\solutionheight}{40mm}
+\begin{example}{%
+\begin{minipage}[c]{.60\linewidth}
+Two cables pull on the light from Lecture 1.1 at $60^\circ$ above
+the horizontal. The left pulls with $60$~N and the right with $40$~N.
+Which way does their resultant tilt? Find its magnitude and direction angle.
+\end{minipage}\hfill
+\begin{minipage}[c]{.38\linewidth}
+\centering
+\vectorsketch{The left cable pulls up and left at 120 degrees from the
+positive horizontal with 60 newtons. The right cable pulls up and right
+at 60 degrees with 40 newtons.}{%
+\begin{tikzpicture}[font=\small,scale=.91]
+  \draw[vguide] (-2,0)--(2,0);
+  \draw[notesink] (.68,0) arc (0:60:.68) (-.68,0) arc (180:120:.68);
+  \node at (26:1.16) {$60^\circ$};
+  \node at (154:1.16) {$60^\circ$};
+  \draw[varrow] (0,0)--(120:2.52) node[above] {$60$ N};
+  \draw[vstep] (0,0)--(60:1.68) node[above] {$40$ N};
+  \draw[notesink,thick] (0,0)--(0,-.31);
+  \filldraw[notesink,fill=notesgold!16] (-.20,-.31)--(.20,-.31)
+     --(.42,-.69)--(-.42,-.69)--cycle;
+  \draw[notesink] (-.12,-.69) arc (180:360:.12);
+  \fill[notesink] (0,0) circle (1.5pt);
+\end{tikzpicture}}%
+\end{minipage}}
+The left cable points at $180^\circ-60^\circ=120^\circ$. In newtons,
+\begin{align*}
+  \B F_L&=60\cvec{\cos120^\circ,\sin120^\circ}=\cvec{-30,30\sqrt3},\\
+  \B F_R&=40\cvec{\cos60^\circ,\sin60^\circ}=\cvec{20,20\sqrt3},\\
+  \B R&=\B F_L+\B F_R=\cvec{-10,50\sqrt3}.
+\end{align*}
+The resultant tilts left into quadrant II. Its magnitude and angle are
+\[
+ \lVert\B R\rVert=\sqrt{100+7500}\approx87.2\,\text{N},\qquad
+ \theta=\arccos\left(\frac{-10}{\sqrt{7600}}\right)\approx96.6^\circ.
+\]
 \end{example}
 
-To construct a vector with a specified direction and magnitude, first
-\textbf{normalize}, then \textbf{scale}.
+% 47--50 min. Return to the opening sphere and the position vector from Section 3.
+\renewcommand{\solutionheight}{29mm}
+\begin{example}{\textbf{Back to the sphere.} Start at $O$ and move two
+units toward $P=(2,-1,-2)$. Where do you land? Check that your endpoint
+lies on $x^2+y^2+z^2=4$.}
+Since $\lVert\vec{OP}\rVert=\sqrt{4+1+4}=3$, normalize and scale by two.
+\[
+  \vec{OQ}=2\,\frac{\vec{OP}}{3}=\cvec{\tfrac43,-\tfrac23,-\tfrac43},
+  \qquad Q=(\tfrac43,-\tfrac23,-\tfrac43).
+\]
+The point lies on the sphere since $\tfrac{16}9+\tfrac49+\tfrac{16}9=4$.
+\end{example}
+
+\textbf{Next question.} How can we find the angle between two vectors
+in space?
 \end{document}
