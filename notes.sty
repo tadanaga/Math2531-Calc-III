@@ -1,130 +1,284 @@
-\NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{notes}[2026/12/30 Math 2531 lecture notes]
+\NeedsTeXFormat{LaTeX2e}[2023-11-01]
+\ProvidesPackage{notes}[2027/01/01 v1.0 Shared mathematics lecture notes]
 
-% Optional handwriting margin: \usepackage[widemargin]{notes}.
-% Or, after loading notes, use \notesmargin[2.2in] in the preamble.
-% The value is the total left margin, measured from the paper edge.
+%======================================================================
+% QUICK START
+%======================================================================
+% Keep notes.sty in the project root and compile from that directory.
+% Each course has its own copy. Only the course defaults in section 1
+% differ. To reuse the style, copy this file and edit those defaults.
+%
+% Minimal lecture (copy the lines below without the leading percent signs)
+%
+%   \documentclass[11pt,letterpaper]{article}
+%   \usepackage{notes}
+%   \begin{document}
+%   \lesson[Textbook reference]{1.1}{Getting Started}
+%   \section{First example}
+%   \begin{example}{Solve $2x=6$.}
+%     \examplestep{Divide both sides by 2.}
+%     The solution is $x=3$.
+%   \end{example}
+%   \end{document}
+%
+% For tagged PDFs, compile with recent LuaLaTeX and put this declaration
+% BEFORE \documentclass in the lecture. Keep it in the .tex file.
+%
+%   \DocumentMetadata{
+%     tagging=on,
+%     tagging-setup={math/setup=mathml-SE},
+%     pdfstandard=ua-2,
+%     lang=en-US
+%   }
+%
+% For a pdfLaTeX print preview, use a document without \DocumentMetadata.
+% Run twice to resolve page totals and references. Check reading order,
+% figure descriptions and math tags in the finished accessible PDF.
+%
+%---- Find a setting --------------------------------------------------
+%  1  Course, margins and solution layout      6  Lesson title and headers
+%  2  Page layout and margin controls          7  Teaching boxes
+%  3  Packages, fonts and graphics             8  Examples and answers
+%  4  Colors, PDF properties and links         9  Math and text shortcuts
+%  5  Headings, lists and captions            10  Side-by-side content
+
+%======================================================================
+% 1. COURSE DEFAULTS -- PERSONALIZE HERE
+%======================================================================
+% These values apply to the whole course. For a single lecture, put
+% overrides such as \renewcommand{\instructor}{Your Name} after loading
+% notes and before \begin{document}. See section 2 for margin overrides.
+%
+%---- Header, footer and PDF properties --------------------------------
+\newcommand{\class}{Math 2531}
+\newcommand{\coursename}{Calculus III}
+\newcommand{\instructor}{T. Takahashi}
+\newcommand{\term}{Fall 2026}
+
+%---- Page margins measured from the paper edges -----------------------
+\newcommand{\notesstandardmargin}{0.8in}    % Left and right
+\newcommand{\notesannotationmargin}{2in}  % Left with widemargin
+\newcommand{\notestopmargin}{0.8in}
+\newcommand{\notesbottommargin}{0.8in}
+
+%---- Worked examples --------------------------------------------------
+% Use \par to start solutions on a new line or \space for inline text.
+\newcommand{\notessolutionseparator}{\space}
+\newcommand{\solutionheight}{24mm}  % Blank space when solutions are hidden
+\RequirePackage{ifthen}
+\newboolean{showanswer}
+\setboolean{showanswer}{true}       % false produces a student copy
+
+%======================================================================
+% 2. PAGE LAYOUT AND MARGIN CONTROLS
+%======================================================================
+% Choose one package line in the lecture preamble.
+%   \usepackage{notes}              Standard margins
+%   \usepackage[widemargin]{notes}  Extra room for handwritten notes
+%
+% After either line, \notesmargin[2.4in] sets the TOTAL left margin.
+% \notesmargin without brackets uses the annotation width from section 1.
+% The right margin stays in place. The last preamble setting wins.
 \newif\ifnoteswidemargin
 \DeclareOption{widemargin}{\noteswidemargintrue}
 \ProcessOptions\relax
 
-% Typography and page layout. Override geometry or metadata in a lesson.
+% Respect existing geometry settings when a lecture loads geometry first.
+% Otherwise, use the margins above and the paper size from \documentclass.
+\@ifpackageloaded{geometry}{}{%
+  \RequirePackage[
+    left=\notesstandardmargin,right=\notesstandardmargin,
+    top=\notestopmargin,bottom=\notesbottommargin
+  ]{geometry}%
+}
+\geometry{headheight=23pt,headsep=16pt,footskip=26pt}
+
+% Keep the writing space on the physical left, even in two-sided print.
+\newcommand{\notesmargin}[1][\notesannotationmargin]{%
+  \geometry{left=#1,asymmetric}%
+}
+\ifnoteswidemargin
+  \notesmargin
+\fi
+\@onlypreamble\notesmargin
+
+%======================================================================
+% 3. PACKAGES, FONTS AND GRAPHICS
+%======================================================================
+%---- Text fonts and core mathematics ----------------------------------
+\RequirePackage{iftex}
 \RequirePackage[T1]{fontenc}
 \RequirePackage{charter}
 \RequirePackage[scaled=0.92]{helvet}
 \RequirePackage{microtype}
-\RequirePackage[letterpaper,margin=0.8in,headheight=23pt,headsep=16pt,footskip=26pt]{geometry}
-% Keep a physical left margin on every page, including two-sided documents.
-\newcommand{\notesmargin}[1][2in]{%
-  \geometry{left=#1,right=0.8in,asymmetric}%
-}
-\ifnoteswidemargin\notesmargin\fi
-\@onlypreamble\notesmargin
 \RequirePackage{amsmath,amsthm,amssymb,mathtools,bm,cancel}
-\RequirePackage{graphicx,float,multicol,multirow,tabularx,array,booktabs,subcaption,wrapfig}
+\RequirePackage{gensymb,wasysym,textcomp,pifont}
+% Keep these conveniences available on full TeX installations. Lectures
+% using commands from physics or ulem need the corresponding package.
+\IfFileExists{physics.sty}{\RequirePackage{physics}}{}
+\IfFileExists{ulem.sty}{\RequirePackage[normalem]{ulem}}{}
+
+%---- Figures, tables, columns and headers and footers ----------------------
+\RequirePackage{graphicx,float,subcaption,wrapfig}
+\RequirePackage{multirow,tabularx,array,booktabs,multicol,parcolumns}
 \RequirePackage{xcolor,fancyhdr,lastpage,needspace}
-% Use native lists for tagged PDFs and enumitem for print copies.
-\IfDocumentMetadataTF{%
-  \RequirePackage{unicode-math}
-}{%
-  \RequirePackage{enumitem}
-}
-\RequirePackage{tikz,pgfplots,tikz-3dplot}
+\RequirePackage{tikz,pgfplots,tikz-3dplot,circuitikz}
 \RequirePackage[most]{tcolorbox}
-\RequirePackage{xparse,ifthen,pifont}
-\usetikzlibrary{3d,arrows.meta,calc,angles,quotes,shapes.geometric,positioning,
-  decorations.pathreplacing,calligraphy}
+\usetikzlibrary{
+  3d,arrows.meta,calc,angles,quotes,shapes.geometric,positioning,
+  decorations.pathreplacing,decorations.markings,calligraphy
+}
 \usepgfplotslibrary{groupplots}
 \pgfplotsset{compat=1.17}
-\RequirePackage{hyperref}
 
-% A small shared palette; change these colors to restyle all environments.
-\definecolor{notesink}{HTML}{203448}
-\definecolor{notesblue}{HTML}{245C7A}
-\definecolor{notesteal}{HTML}{237A73}
-\definecolor{notesgold}{HTML}{95611C}
-\definecolor{notesmuted}{HTML}{5A6570}
-\definecolor{notesrule}{HTML}{D7DFE5}
-\definecolor{dgreen}{HTML}{237A73}
+%---- Engines and tagging ----------------------------------------------
+% Leave lists to LaTeX when document metadata is enabled. The print
+% layout uses enumitem. See section 5 for the print labels and spacing.
+\IfDocumentMetadataTF{}{\RequirePackage{enumitem}}
+\RequirePackage{hyperref}
+% Load Unicode math after the legacy math packages, before defining our
+% vector and operator shortcuts. pdfLaTeX uses standard TeX math fonts.
+\ifPDFTeX
+  % Scalable typewriter text for URLs and code in print previews.
+  \renewcommand{\ttdefault}{lmtt}
+  % Approximate the bold italic symbols used in the vector lectures.
+  \providecommand{\symbfit}[1]{\bm{#1}}
+\else
+  \RequirePackage{unicode-math}
+\fi
+
+%======================================================================
+% 4. COLORS, PDF PROPERTIES AND LINKS
+%======================================================================
+%---- Theme ------------------------------------------------------------
+% Edit these six HTML colors to change the palette throughout the notes.
+\definecolor{notesink}{HTML}{203448}    % Section and lesson titles
+\definecolor{notesblue}{HTML}{245C7A}   % Subsections and examples
+\definecolor{notesteal}{HTML}{237A73}   % Key ideas and solutions
+\definecolor{notesgold}{HTML}{95611C}   % Common mistakes
+\definecolor{notesmuted}{HTML}{5A6570}  % Captions and running text
+\definecolor{notesrule}{HTML}{D7DFE5}   % Fine borders and dividers
+
+% Color names used directly by existing lessons and diagrams.
+\colorlet{dgreen}{notesteal}
 \colorlet{exampleaccent}{notesblue}
 \colorlet{exampleborder}{notesrule}
 \colorlet{examplebg}{notesblue!3}
 \colorlet{commentblue}{notesblue}
-\hypersetup{colorlinks=true,linkcolor=notesblue,urlcolor=notesteal,
-  pdftitle={Math 2531 Lecture Notes},pdfauthor={T. Takahashi},
-  pdfsubject={Calculus III lecture notes},pdflang={en-US}}
+\hypersetup{colorlinks=true,linkcolor=notesblue,urlcolor=notesteal}
 
-% Consistent textbook-style captions for numbered figures.
-% The float package above supports [H] for placement at the source location.
-% subcaption loads caption, so no additional caption package is necessary.
-\DeclareCaptionFont{notesfigurelabel}{\bfseries\color{notesblue}}
-\DeclareCaptionFont{notesfiguretext}{\color{notesmuted}}
-\captionsetup[figure]{%
-  font=small,
-  labelfont=notesfigurelabel,
-  textfont=notesfiguretext,
-  labelsep=period,
-  justification=centering,
-  singlelinecheck=false,
-  skip=6pt,
-  position=bottom
+%---- PDF properties ---------------------------------------------------
+% A lecture can supply its own values after \usepackage{notes}, e.g.
+%   \hypersetup{pdftitle={1.1 Introduction},pdfauthor={Your Name}}
+% Fill only missing fields. Read the instructor and course after any
+% preamble overrides. The first \lesson supplies the title in section 6.
+\ExplSyntaxOn
+\cs_new_protected:Npn \notes@pdfdefault #1#2
+  {
+    \tl_if_empty:eT { \GetDocumentProperties{hyperref/#1} }
+      { \hypersetup{#1={#2}} }
+  }
+\ExplSyntaxOff
+\AddToHook{begindocument/before}{%
+  \notes@pdfdefault{pdfauthor}{\instructor}%
+  \notes@pdfdefault{pdfsubject}{\coursename{} lecture notes}%
 }
+\IfDocumentMetadataTF{}{\hypersetup{pdflang={en-US}}}
 
-\newcommand{\class}{Math 2531}
-\newcommand{\term}{Fall 2026}
-\newcommand{\instructor}{T. Takahashi}
-\newcommand{\lessonid}{}
-\newcommand{\lessontitle}{}
-\newboolean{showanswer}
-\setboolean{showanswer}{true}
-% Use \setboolean{showanswer}{false} for a student copy.
-\newcommand{\solutionheight}{24mm}
+%======================================================================
+% 5. HEADINGS, LISTS AND CAPTIONS
+%======================================================================
+%---- Body text and tables --------------------------------------------
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt plus 1pt}
+% Give TeX a little more flexibility in paragraphs with long URLs or math.
+\setlength{\emergencystretch}{0.20\linewidth}
+\renewcommand{\arraystretch}{1.18}
+\raggedbottom
+
+%---- Lists ------------------------------------------------------------
+% \item[(a)] works in both editions. Options such as [leftmargin=*]
+% depend on enumitem and belong only in print-only documents.
 \IfDocumentMetadataTF{}{%
   \setlist{topsep=4pt,itemsep=2pt,parsep=0pt,leftmargin=*}
   \setlist[enumerate,1]{label=\textcolor{notesblue}{\arabic*.}}
   \setlist[itemize,1]{label=\textcolor{notesteal}{\small\textbullet}}
 }
-\renewcommand{\arraystretch}{1.18}
-\raggedbottom
 
-% Match Math 316 in both print and tagged editions. Native headings keep
-% the numbering, PDF bookmarks and document structure together.
+%---- Native headings --------------------------------------------------
+% Keep the standard LaTeX structure for numbering, bookmarks and tags.
+% The two lengths on each line control space before and after the title.
+% A negative before-skip also suppresses indentation after the heading.
 \renewcommand\section{\@startsection{section}{1}{\z@}%
   {-13pt}{7pt}{\normalfont\LARGE\bfseries\color{notesink}}}
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
   {-9pt}{3pt}{\normalfont\normalsize\bfseries\color{notesblue}}}
 
+%---- Figure captions --------------------------------------------------
+% Use \caption{...} below the image and \label{...} after the caption.
+% For tagged PDFs also describe the image with \includegraphics[alt={...}].
+\DeclareCaptionFont{notesfigurelabel}{\bfseries\color{notesblue}}
+\DeclareCaptionFont{notesfiguretext}{\color{notesmuted}}
+\captionsetup[figure]{
+  font=small,labelfont=notesfigurelabel,textfont=notesfiguretext,
+  labelsep=period,justification=centering,singlelinecheck=false,
+  skip=6pt,position=bottom
+}
+
+%======================================================================
+% 6. LESSON TITLE, RUNNING HEADERS AND FOOTERS
+%======================================================================
+% \lesson[optional reference]{number or day}{full title}
+% For a long title, put \renewcommand{\lessontitle}{Short title} right
+% after \lesson. This changes only the running header.
+\newcommand{\lessonid}{}
+\newcommand{\lessontitle}{}
+\NewDocumentCommand{\lesson}{O{} m m}{%
+  \renewcommand{\lessonid}{#2}%
+  \renewcommand{\lessontitle}{#3}%
+  \notes@pdfdefault{pdftitle}{\class: #2 #3}%
+  \vspace{3pt}%
+  % Let long titles break at spaces without splitting the final word.
+  {\raggedright\hyphenpenalty=10000\relax
+   \fontsize{25}{30}\selectfont\bfseries\color{notesink}#2\enspace #3\par}%
+  \IfBlankF{#1}{{\small\color{notesmuted}#1\par}}%
+  \vspace{5pt}{\color{notesteal}\hrule height 1.2pt}\vspace{8pt}%
+}
+
+%---- Page style -------------------------------------------------------
 \fancypagestyle{pages}{%
-  \fancyhf{}
-  \fancyhead[L]{\small\sffamily\color{notesmuted}\class\enspace /\enspace Calculus III}
-  \fancyhead[R]{\small\sffamily\color{notesmuted}\lessonid\enspace\lessontitle}
-  \fancyfoot[L]{\footnotesize\color{notesmuted}\instructor\enspace\textbullet\enspace\term}
-  \fancyfoot[R]{\footnotesize\color{notesmuted}\thepage\ /\ \pageref*{LastPage}}
-  \renewcommand{\headrulewidth}{0.4pt}
-  \renewcommand{\footrulewidth}{0pt}
-  \renewcommand{\headrule}{\hbox to\headwidth{\color{notesrule}\leaders\hrule height\headrulewidth\hfill}}
+  \fancyhf{}%
+  \fancyhead[L]{\small\sffamily\color{notesmuted}\class\enspace /\enspace\coursename}%
+  \fancyhead[R]{\small\sffamily\color{notesmuted}\lessonid\enspace\lessontitle}%
+  \fancyfoot[L]{\footnotesize\color{notesmuted}\instructor\enspace\textbullet\enspace\term}%
+  \fancyfoot[R]{\footnotesize\color{notesmuted}\thepage\ /\ \pageref*{LastPage}}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \renewcommand{\headrule}{\hbox to\headwidth{\color{notesrule}\leaders\hrule height\headrulewidth\hfill}}%
 }
 \pagestyle{pages}
 
-% \lesson[short subtitle]{number}{title} also sets running headers.
-\NewDocumentCommand{\lesson}{O{} m m}{%
-  \renewcommand{\lessonid}{#2}\renewcommand{\lessontitle}{#3}%
-  \hypersetup{pdftitle={\class: #2 #3}}%
-  % {\small\sffamily\bfseries\color{notesteal}\MakeUppercase{\class\enspace /\enspace Lecture Notes}\par}
-  \vspace{3pt}
-  {\fontsize{25}{30}\selectfont\bfseries\color{notesink}#2\enspace #3\par}
-  \IfBlankF{#1}{{\small\color{notesmuted}#1\par}}
-  \vspace{5pt}{\color{notesteal}\hrule height 1.2pt}\vspace{8pt}
-}
-
-% Shared box settings: labels remain readable when printed in grayscale.
-\tcbset{notesbox/.style={enhanced,breakable,sharp corners,boxrule=0pt,
-  frame hidden,borderline west={2pt}{0pt}{notesblue},colback=notesblue!4,
+%======================================================================
+% 7. TEACHING BOXES
+%======================================================================
+% Fixed titles      \begin{learninggoals} ... \end{learninggoals}
+%                   \begin{takeaway} ... \end{takeaway}
+% Optional subtitle \begin{definition}[Velocity] ... \end{definition}
+%                   keyidea, commonmistake and checkpoint work the same way.
+% Keep floats outside these boxes. Use \centering in a group for a
+% diagram inside a box. Use \examplestep for labels inside examples.
+%
+%---- Shared spacing and borders ---------------------------------------
+\tcbset{notesbox/.style={
+  enhanced,breakable,sharp corners,boxrule=0pt,frame hidden,
+  borderline west={2pt}{0pt}{notesblue},colback=notesblue!4,
   coltitle=notesblue,fonttitle=\small\sffamily\bfseries,
-  attach title to upper={\par\smallskip},left=10pt,right=10pt,top=6pt,bottom=6pt,
-  before skip=6pt,after skip=6pt}}
+  attach title to upper={\par\smallskip},
+  left=10pt,right=10pt,top=6pt,bottom=6pt,
+  before skip=6pt,after skip=6pt
+}}
+
+%---- Individual labels and colors -------------------------------------
 \newtcolorbox{learninggoals}{notesbox,colback=notesteal!4,
   borderline west={2pt}{0pt}{notesteal},coltitle=notesteal,title=Learning goals}
 \newtcolorbox{definition}[1][]{notesbox,
@@ -141,48 +295,115 @@
 \newtcolorbox{takeaway}{notesbox,colback=notesteal!4,
   borderline west={2pt}{0pt}{notesteal},coltitle=notesteal,title=Takeaway}
 
-% Preserve the original syntax: \begin{example}[label]{problem} solution \end{example}.
-% An omitted label uses automatic numbering. Solutions can be hidden globally.
+%======================================================================
+% 8. EXAMPLES, ANSWERS AND THEOREMS
+%======================================================================
+% For a student copy, put these lines after \usepackage{notes}.
+%   \setboolean{showanswer}{false}
+%   \renewcommand{\solutionheight}{35mm}
+% The second line is optional. Change it again before a longer exercise.
+% Only example solutions and \answer are hidden. Other material remains.
+%
+%---- Worked examples --------------------------------------------------
+% \begin{example}[optional label]{question} solution \end{example}
+% The counter advances once per example. An explicit label changes the
+% printed number only. Omit the brackets for automatic numbering.
 \newcounter{example}
 \NewDocumentEnvironment{example}{O{} +m +b}{%
   \refstepcounter{example}%
   \begin{tcolorbox}[notesbox,colback=white,boxrule=0.5pt,frame hidden=false,
-    colframe=notesrule,borderline west={2pt}{0pt}{exampleaccent},
-    borderline north={0.6pt}{0pt}{notesrule},
-    borderline south={0.6pt}{0pt}{notesrule},
+    colframe=exampleborder,borderline west={2pt}{0pt}{exampleaccent},
+    borderline north={0.6pt}{0pt}{exampleborder},
+    borderline south={0.6pt}{0pt}{exampleborder},
     title={Example\enspace\IfBlankTF{#1}{\theexample}{#1}},
-    segmentation style={solid,notesrule}]
-    #2
+    segmentation style={solid,exampleborder}]
+    #2\par
     \tcblower
     \ifthenelse{\boolean{showanswer}}{%
-      \textcolor{notesteal}{\textbf{Solution.}} #3
-    }{\textcolor{notesmuted}{\small Work space}\par\vspace{\solutionheight}}
-  \end{tcolorbox}
+      \noindent\textcolor{notesteal}{\textbf{Solution.}}\notessolutionseparator
+      #3\par
+    }{%
+      \noindent\textcolor{notesmuted}{\small Work space}\par
+      \vspace{\solutionheight}%
+    }%
+  \end{tcolorbox}%
 }{}
-% Inline answers disappear in a student copy; the question remains visible.
+
+% \examplestep{Step 1. Find the roots.} starts a bold line without
+% creating an extra section heading inside a tagged example.
+\NewDocumentCommand{\examplestep}{m}{%
+  \par\addvspace{0.6\baselineskip}%
+  \noindent\textbf{#1}\par\nobreak
+}
+
+%---- Short answers and additional blank space -------------------------
+% Keep the question outside \answer{...}. \workingspace[30mm] always
+% leaves room, even when answers are visible. Its default is 18 mm.
 \NewDocumentCommand{\answer}{+m}{%
-  \ifthenelse{\boolean{showanswer}}{\par\smallskip\textcolor{notesteal}{\textbf{Answer.}} #1}{}%
+  \ifthenelse{\boolean{showanswer}}{%
+    \par\smallskip\textcolor{notesteal}{\textbf{Answer.}} #1%
+  }{}%
 }
 \NewDocumentCommand{\workingspace}{O{18mm}}{\par\vspace{#1}}
-\newtheorem{theorem}{Theorem}
 
-% Existing conveniences retained for future lessons.
-\newenvironment{ans}{\begin{itemize}\color{notesblue}}{\end{itemize}}
-\newenvironment{note}{\begin{itemize}\color{notesgold}}{\end{itemize}}
-\newcommand{\com}[1]{\textcolor{commentblue}{\text{(#1)}}}
-\newcommand{\red}[1]{\textcolor{red}{#1}}
-\newcommand{\blue}[1]{\textcolor{notesblue}{#1}}
+%---- Theorems and proofs ---------------------------------------------
+% \begin{theorem}[Optional name] ... \end{theorem}
+% \begin{proof} ... \end{proof}
+% Some tagging implementations interpret amsthm's internal lists as
+% unmatched items. In metadata-enabled lectures, use ordinary paragraphs
+% with a referenceable number and keep amsthm's end-of-proof symbol.
+\IfDocumentMetadataTF{%
+  \newcounter{theorem}
+  \NewDocumentEnvironment{theorem}{O{}}{%
+    \par\addvspace{\medskipamount}%
+    \refstepcounter{theorem}%
+    \noindent\textbf{Theorem~\thetheorem}\IfBlankF{#1}{ (#1)}.%
+    \enspace\itshape\ignorespaces
+  }{\par\addvspace{\medskipamount}}
+  \RenewDocumentEnvironment{proof}{O{\proofname}}{%
+    \par\addvspace{\medskipamount}%
+    \pushQED{\qed}%
+    \noindent\textit{#1\@addpunct{.}}\enspace\ignorespaces
+  }{\popQED\par\addvspace{\medskipamount}}
+}{%
+  \newtheorem{theorem}{Theorem}
+}
+
+%======================================================================
+% 9. MATH AND TEXT SHORTCUTS
+%======================================================================
+%---- Vectors and operators (use in math mode) -------------------------
+% \B{x} and \ve{x} give bold letters. \cvec{1,2,3} gives angle brackets.
+% \vec{AB} spans both letters. \oldvec{v} keeps the usual short accent.
 \newcommand{\B}[1]{\mathbf{#1}}
 \newcommand{\ve}[1]{\mathbf{#1}}
-\newcommand{\xmark}{\ding{55}}
 \newcommand{\cvec}[1]{\left\langle #1\right\rangle}
+\NewCommandCopy{\oldvec}{\vec}
+\renewcommand{\vec}[1]{\overrightarrow{#1}}
 \DeclareMathOperator{\sgn}{sgn}
-\let\Re\relax \let\Im\relax
+\let\Re\relax
+\let\Im\relax
 \DeclareMathOperator{\Re}{Re}
 \DeclareMathOperator{\Im}{Im}
-\newcommand{\mySpacing}{0.295}
-\let\oldvec\vec
-\renewcommand{\vec}[1]{\overrightarrow{#1}}
+
+%---- Annotations and colored lists ------------------------------------
+% In align, use \com{chain rule} for a parenthetical explanation.
+% The legacy ans and note environments are always-visible itemized lists.
+\newcommand{\com}[1]{\textcolor{commentblue}{\text{(#1)}}}
+\newcommand{\red}[1]{\textcolor{red}{#1}}
+\newcommand{\green}[1]{\textcolor{dgreen}{#1}}
+\newcommand{\blue}[1]{\textcolor{notesblue}{#1}}
+\newcommand{\xmark}{\ding{55}}
+\newenvironment{ans}{\begin{itemize}\color{notesblue}}{\end{itemize}}
+\newenvironment{note}{\begin{itemize}\color{notesgold}}{\end{itemize}}
+\newcommand{\mySpacing}{0.295} % Legacy dimensionless spacing factor
+
+%======================================================================
+% 10. SIDE-BY-SIDE CONTENT
+%======================================================================
+% \cols{left content}{right content} makes two top-aligned minipages.
+% Each uses 47 percent of the current line width. Keep the pair short
+% enough to fit on one page, as minipages cannot break across pages.
 \NewDocumentCommand{\cols}{+m +m}{%
   \par\noindent
   \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}#1\end{minipage}\hfill
